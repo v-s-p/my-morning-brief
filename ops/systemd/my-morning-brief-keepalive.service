@@ -1,0 +1,7 @@
+[Unit]
+Description=My Morning Brief — keep the ChatGPT session fresh (refresh token rotation)
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/my-morning-brief
+ExecStart=/bin/bash -lc 'node src/cli.mjs keepalive'

@@ -1,0 +1,9 @@
+[Unit]
+Description=My Morning Brief — daily
+
+[Timer]
+OnCalendar=*-*-* 06:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

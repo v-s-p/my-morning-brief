@@ -1,0 +1,25 @@
+{
+  "language": "English",
+  "lang": "en",
+  "narrator": {
+    "name": "Ada",
+    "style": "warm, curious, clear and occasionally witty; adds historical or technical context when it helps"
+  },
+  "stories": { "min": 10, "max": 15 },
+  "topics": ["space", "science", "technology", "energy", "climate", "economy", "history", "football"],
+  "regions": ["Europe", "Asia", "Africa", "Americas"],
+  "exclude": ["horoscope", "celebrity gossip"],
+  "hours": 30,
+  "candidates": 45,
+  "feeds": [
+    { "name": "BBC News — World", "url": "https://feeds.bbci.co.uk/news/world/rss.xml" },
+    { "name": "The Guardian — World", "url": "https://www.theguardian.com/world/rss" },
+    { "name": "NASA", "url": "https://www.nasa.gov/news-release/feed/" },
+    { "name": "Ars Technica", "url": "https://feeds.arstechnica.com/arstechnica/index" },
+    { "name": "Al Jazeera", "url": "https://www.aljazeera.com/xml/rss/all.xml" }
+  ],
+  "model": null,
+  "schedule": "06:30",
+  "output_dir": null,
+  "labels": { "facts": "Reported", "context": "Context", "view": "My take", "sources": "Sources" }
+}

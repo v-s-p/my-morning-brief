@@ -1,0 +1,5 @@
+node_modules/
+# never commit personal config, credentials or briefings (they live in your config folder anyway)
+config.json
+*.siwc
+briefs/
