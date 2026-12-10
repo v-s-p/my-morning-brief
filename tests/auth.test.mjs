@@ -155,6 +155,16 @@ test('handoff: failed transfer keeps local tokens; only a confirmed import delet
   assert.equal(siwc.loadRecord().client_id, 'oaiapp_test');
 });
 
+// Regression (OWNER 10 Ara): "--to" as the first flag was ignored → "handoff needs --to".
+test('handoff options: flags parsed in any position, including first', async () => {
+  const { handoffOptions } = await import('../src/auth/handoff.mjs');
+  assert.deepEqual(handoffOptions(['--to', 'ubuntu@1.2.3.4', '--as', 'brief', '--key', 'D:\\secrets\\k.key']), { to: 'ubuntu@1.2.3.4', as: 'brief', dir: undefined, key: 'D:\\secrets\\k.key' });
+  assert.equal(handoffOptions(['--as', 'brief', '--to', 'u@h']).to, 'u@h');
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, ['src/cli.mjs', 'handoff', '--to', 'u@h'], { encoding: 'utf8', env: { ...process.env, MMB_HOME: mkdtempSync(join(tmpdir(), 'none-')) } });
+  assert.doesNotMatch(r.stderr, /needs --to/); assert.match(r.stderr, /No session to hand off/);
+});
+
 test('handoff remote command: sudo to the dedicated user when --as is given', async () => {
   const { remoteCommand } = await import('../src/auth/handoff.mjs');
   assert.equal(remoteCommand({ as: 'brief' }), "sudo -u brief -H bash -lc 'cd ~/my-morning-brief && node src/cli.mjs import'");

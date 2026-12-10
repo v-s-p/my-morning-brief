@@ -65,9 +65,8 @@ try {
   else if (cmd === 'talk') { const { talk } = await import('./companion/talk.mjs'); await talk(loadConfig(), { say: args.includes('--say'), pickModel }); }
   else if (cmd === 'host') console.log(siwc.hostId());
   else if (cmd === 'handoff') {
-    const opt = (k) => { const i = args.indexOf(k); return i > 0 ? args[i + 1] : undefined; };
-    const { handoff } = await import('./auth/handoff.mjs');
-    await handoff({ to: opt('--to'), as: opt('--as'), dir: opt('--dir'), key: opt('--key') });
+    const { handoff, handoffOptions } = await import('./auth/handoff.mjs');
+    await handoff(handoffOptions(args));
   }
   else if (cmd === 'import') { let s = ''; for await (const c of process.stdin) s += c; const r = await siwc.importSession(s); console.log(`Imported and refreshed: ${r.email ?? '(no email)'} · host ${r.host}`); console.log(`MMB_IMPORT_OK ${r.fingerprint}`); }
   else if (cmd === 'keepalive') console.log(JSON.stringify(await siwc.keepalive()));

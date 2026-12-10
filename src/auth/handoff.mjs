@@ -11,6 +11,12 @@ export function remoteCommand({ as, dir = '~/my-morning-brief' } = {}) {
   return as ? `sudo -u ${as} -H bash -lc '${inner}'` : `bash -lc '${inner}'`;
 }
 
+/** CLI flags → options (the flag may be the first argument). */
+export function handoffOptions(args) {
+  const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
+  return { to: opt('--to'), as: opt('--as'), dir: opt('--dir'), key: opt('--key') };
+}
+
 /** ssh: program to run (tests pass a fake); sshArgs: extra args such as ['-i', keyPath]. */
 export async function handoff({ to, as, dir, key, ssh = 'ssh', sshArgs = [], label = 'owner', log = console.error } = {}) {
   if (!to) throw new Error('handoff needs --to user@host');
