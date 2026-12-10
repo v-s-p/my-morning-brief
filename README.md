@@ -44,7 +44,7 @@ Override with `MMB_HOME`.
 node src/cli.mjs login       # opens ChatGPT sign-in in your browser
 node src/cli.mjs ping        # one tiny request
 node src/cli.mjs fetch       # what your feeds offer today (no AI call)
-node src/cli.mjs brief       # today's briefing → briefs/YYYY-MM-DD.html
+node src/cli.mjs brief       # today's briefing → briefs/YYYY-MM-DD.html (once per day; --force to redo)
 node src/cli.mjs schedule    # prints the daily schedule setup for this machine
 ```
 
@@ -66,6 +66,22 @@ node src/cli.mjs handoff | ssh you@your-vm "cd ~/my-morning-brief && node src/cl
 # on the VM
 node src/cli.mjs brief
 node src/cli.mjs schedule    # follow the printed systemd steps (includes a daily keepalive)
+```
+
+### Recommended on a shared server: a dedicated user
+
+If other users or AI agents run on the same server, install under its own Linux user so they cannot read your ChatGPT credentials:
+
+```bash
+git clone https://github.com/v-s-p/my-morning-brief /tmp/mmb && sudo bash /tmp/mmb/ops/install-linux.sh --user brief --config /path/to/your-config.json
+```
+
+It creates the user (private home), installs Node.js 22 for it if needed (official build, checksum-verified), clones the app, installs your config, creates the host ID, enables the daily briefing and keepalive timers (time and `timezone` from your config, e.g. `"schedule": "05:15", "timezone": "Europe/Istanbul"`) and checks that the invoking user cannot read the new home. Note: anyone with passwordless sudo on the machine can still read everything; the script warns if the invoking user has it.
+
+Then hand the session to that user from your laptop:
+
+```bash
+node src/cli.mjs handoff | ssh you@your-vm "sudo -u brief -H bash -lc 'cd ~/my-morning-brief && node src/cli.mjs import'"
 ```
 
 `handoff` refuses to print to a terminal; it only writes into a pipe. It deletes the laptop's tokens without revoking them (revoking would end the VM's session too). `import` keeps the VM's own host ID, verifies the ID token signature and audience, and refreshes immediately, so any leftover laptop copy stops working. After that the laptop can stay switched off.

@@ -20,6 +20,7 @@
   ],
   "model": null,
   "schedule": "06:30",
+  "timezone": null,
   "output_dir": null,
   "labels": { "facts": "Reported", "context": "Context", "view": "My take", "sources": "Sources" }
 }

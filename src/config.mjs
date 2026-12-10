@@ -8,7 +8,7 @@ export const configPath = () => process.env.MMB_CONFIG || join(configDir(), 'con
 export const examplePath = () => join(dirname(fileURLToPath(import.meta.url)), '..', 'config.example.json');
 
 export const DEFAULTS = { language: 'English', narrator: { name: 'Your companion', style: 'warm, curious, clear, occasionally witty' },
-  stories: { min: 10, max: 15 }, topics: [], regions: [], exclude: [], hours: 30, candidates: 45, feeds: [], model: null, schedule: '06:30', output_dir: null, labels: {} };
+  stories: { min: 10, max: 15 }, topics: [], regions: [], exclude: [], hours: 30, candidates: 45, feeds: [], model: null, schedule: '06:30', timezone: null, output_dir: null, labels: {} };
 
 export function loadConfig() {
   const p = configPath();
@@ -18,6 +18,7 @@ export function loadConfig() {
   if (!Array.isArray(c.feeds) || !c.feeds.length) throw new Error('Config has no feeds');
   for (const f of c.feeds) if (!/^https?:\/\//.test(f?.url || '')) throw new Error(`Bad feed url: ${JSON.stringify(f)}`);
   if (!/^\d{2}:\d{2}$/.test(c.schedule)) throw new Error('schedule must be HH:MM');
+  if (c.timezone && !/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+)*$/.test(c.timezone)) throw new Error('timezone must be an IANA name like Europe/Istanbul');
   return c;
 }
 

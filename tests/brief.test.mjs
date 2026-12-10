@@ -77,3 +77,12 @@ test('makeBrief writes Markdown and HTML with source links', async () => {
   const html = readFileSync(join(r.dir, `${r.date}.html`), 'utf8');
   assert.match(html, /href="https:\/\//); assert.ok(existsSync(join(r.dir, `${r.date}.md`)));
 });
+
+test('one briefing per day: a second run is skipped unless forced', async () => {
+  const conf = { ...cfg, feeds: [{ name: 'World', url: `${base}/rss` }], topics: [], hours: 30, labels: {}, timezone: 'Europe/Istanbul', output_dir: mkdtempSync(join(tmpdir(), 'once-')) };
+  let calls = 0; const gen = async () => { calls++; return { text: JSON.stringify({ greeting: 'g', stories: [story([1], ['6 years']), story([2], ['12 ports'])] }) }; };
+  await makeBrief(conf, { log: () => {}, generate: gen });
+  assert.equal((await makeBrief(conf, { log: () => {}, generate: gen })).skipped, true);
+  await makeBrief(conf, { log: () => {}, generate: gen, force: true });
+  assert.equal(calls, 2);
+});

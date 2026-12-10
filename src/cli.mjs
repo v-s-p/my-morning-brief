@@ -5,7 +5,7 @@
 //   status | logout      session summary (no tokens) | revoke and delete tokens
 //   models | ping        list models available to your account | one tiny request
 //   fetch                read feeds and show today's ranked candidates (no AI call)
-//   brief                make today's briefing (Markdown + HTML)
+//   brief [--force]      make today's briefing (Markdown + HTML); once per day
 //   schedule             print the daily schedule setup for this machine
 //   usage                local usage log (token counts only)
 // Self-hosted VM:
@@ -33,7 +33,7 @@ schtasks /Create /SC DAILY /ST ${cfg.schedule} /TN "MyMorningBrief" /TR "\\"${pr
   return `Linux (systemd user timer):
 mkdir -p ~/.config/systemd/user
 cp ${join(root, 'ops/systemd')}/my-morning-brief*.{service,timer} ~/.config/systemd/user/
-sed -i 's|^OnCalendar=.*|OnCalendar=*-*-* ${h}:${m}:00|' ~/.config/systemd/user/my-morning-brief.timer
+sed -i 's|^OnCalendar=.*|OnCalendar=*-*-* ${h}:${m}:00${cfg.timezone ? ' ' + cfg.timezone : ''}|' ~/.config/systemd/user/my-morning-brief.timer
 sed -i 's|^WorkingDirectory=.*|WorkingDirectory=${root}|' ~/.config/systemd/user/my-morning-brief*.service
 systemctl --user daemon-reload
 systemctl --user enable --now my-morning-brief.timer my-morning-brief-keepalive.timer
@@ -49,8 +49,9 @@ try {
   else if (cmd === 'ping') { const cfg = existsSync(configPath()) ? loadConfig() : {}; const r = await siwc.respond({ model: await pickModel(cfg), input: [{ role: 'user', content: 'Reply with one word: ready?' }] }); console.log(JSON.stringify({ model: r.model, text: r.text, usage: r.usage, ms: r.ms }, null, 2)); }
   else if (cmd === 'fetch') { const cfg = loadConfig(); const { items, errors } = await fetchAll(cfg.feeds); errors.forEach((e) => console.log(`feed skipped: ${e}`)); for (const c of rank(items, cfg)) console.log(`${String(c.score).padStart(5)}  ${c.title}  [${c.sources.map((s) => s.name).join(', ')}]`); }
   else if (cmd === 'brief') {
-    const cfg = loadConfig(), model = await pickModel(cfg);
-    const r = await makeBrief(cfg, { generate: (req) => siwc.respond({ model, ...req }) });
+    const cfg = loadConfig(); let model = null; // model list is fetched only when a briefing is actually made
+    const r = await makeBrief(cfg, { force: args.includes('--force'), generate: async (req) => siwc.respond({ model: (model ??= await pickModel(cfg)), ...req }) });
+    if (r.skipped) { console.log(`Already made today: ${join(r.dir, r.date + '.html')} (use --force to redo)`); process.exit(0); }
     console.log(`${r.ok ? 'Briefing ready' : 'Briefing ready with warnings'}: ${join(r.dir, r.date + '.html')} · ${r.brief.stories.length} stories from ${r.candidates} candidates (${r.items} items, ${r.feeds} feeds)`);
     if (!r.ok) console.log(`warnings: ${r.errors.join('; ')}`);
     console.log(`usage: ${JSON.stringify(r.runs.map((x) => x.usage))}`);
