@@ -57,7 +57,7 @@ try {
     if (r.skipped) { console.log(`Already made today: ${join(r.dir, r.date + '.html')} (use --force to redo)`); process.exit(0); }
     console.log(`${r.ok ? 'Briefing ready' : 'Briefing ready with warnings'}: ${join(r.dir, r.date + '.html')} · ${r.brief.stories.length} stories from ${r.candidates} candidates (${r.items} items, ${r.feeds} feeds)`);
     if (!r.ok) console.log(`warnings: ${r.errors.join('; ')}`);
-    console.log(`usage: ${JSON.stringify(r.runs.map((x) => x.usage))}`);
+    { const u = r.runs.map((x) => x.usage || {}); const sum = (k) => u.reduce((a, x) => a + (x[k] || 0), 0); console.log(`usage: ${u.length} call(s) · ${sum("input_tokens")} in · ${sum("output_tokens")} out · ${sum("total_tokens")} total (details: node src/cli.mjs usage)`); }
   }
   else if (cmd === 'schedule') console.log(scheduleText(loadConfig()));
   else if (cmd === 'usage') { const p = join(siwc.configDir(), 'siwc-usage.jsonl'); console.log(existsSync(p) ? readFileSync(p, 'utf8') : 'No usage recorded yet.'); }
