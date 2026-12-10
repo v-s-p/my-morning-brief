@@ -24,6 +24,8 @@ export async function makeBrief(cfg, { generate, log = console.log, force = fals
   writeFileSync(join(dir, `${date}.md`), toMarkdown(out.brief, opts));
   writeFileSync(join(dir, `${date}.html`), toHtml(out.brief, opts));
   writeFileSync(join(dir, 'latest.html'), toHtml(out.brief, opts));
+  // Structured copy for the read-only editorial interface (voice companion, MCP).
+  writeFileSync(join(dir, `${date}.json`), JSON.stringify({ date, narrator: cfg.narrator?.name || null, language: cfg.language, ...out.brief }, null, 2));
   return { ...out, date, dir, feeds: cfg.feeds.length, items: items.length, candidates: cands.length };
 }
 

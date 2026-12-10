@@ -8,6 +8,8 @@
 //   brief [--force]      make today's briefing (Markdown + HTML); once per day
 //   schedule             print the daily schedule setup for this machine
 //   usage                local usage log (token counts only)
+//   talk [--say]         talk with your narrator about today's briefing (type; --say reads aloud locally)
+//   mcp                  read-only editorial tools over MCP (stdio) for any MCP client
 // Self-hosted VM:
 //   [VM]     host                    show the VM's persistent host ID
 //   [laptop] handoff | ssh <vm> "cd my-morning-brief && node src/cli.mjs import"
@@ -58,6 +60,8 @@ try {
   }
   else if (cmd === 'schedule') console.log(scheduleText(loadConfig()));
   else if (cmd === 'usage') { const p = join(siwc.configDir(), 'siwc-usage.jsonl'); console.log(existsSync(p) ? readFileSync(p, 'utf8') : 'No usage recorded yet.'); }
+  else if (cmd === 'mcp') { const { serveStdio } = await import('./companion/mcp.mjs'); const { outputDir } = await import('./config.mjs'); serveStdio(outputDir(loadConfig())); }
+  else if (cmd === 'talk') { const { talk } = await import('./companion/talk.mjs'); await talk(loadConfig(), { say: args.includes('--say'), pickModel }); }
   else if (cmd === 'host') console.log(siwc.hostId());
   else if (cmd === 'handoff') {
     if (process.stdout.isTTY) throw new Error('handoff must be piped straight into ssh … import (it never prints the package to a terminal)');

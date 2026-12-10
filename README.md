@@ -104,9 +104,15 @@ Only feeds you configure are read, and only what they publish (title, link, date
 - Local usage log `siwc-usage.jsonl` holds token counts and timings only.
 - Refresh tokens rotate; refreshes are serialized with a lock file.
 
-## Voice
+## Talk with your narrator
 
-The MVP is text. See [docs/VOICE.md](docs/VOICE.md) for what is and is not available today.
+```bash
+node src/cli.mjs talk          # story by story; Enter = next, ask questions, "sources", "3. haber", "dur"
+node src/cli.mjs talk --say    # also reads aloud with your OS speech engine; typing interrupts
+node src/cli.mjs mcp           # the same read-only tools for any MCP client (stdio)
+```
+
+Voice status and the path to full voice conversation: [docs/VOICE.md](docs/VOICE.md).
 
 ## Development
 
