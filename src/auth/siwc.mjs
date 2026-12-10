@@ -306,14 +306,19 @@ export async function logout(label = 'owner') {
 // and let the VM own later refreshes. After handoff the local tokens are deleted so the laptop never refreshes
 // (not revoked: revoking would also kill the session now owned by the VM).
 
-/** Turn the local session into a handoff package (base64) and delete the local tokens. */
-export function exportSession(label = 'owner') {
+/** Build a handoff package (base64). Local tokens are NOT touched here: they are deleted only after the VM confirms import. */
+export function packageSession(label = 'owner') {
   const rec = loadRecord(label);
   if (!rec?.refresh_token) throw new ReloginRequired('No session to hand off — run login first');
   const { ext_agent_host_id, ...portable } = rec;
-  const pkg = Buffer.from(JSON.stringify({ v: 1, exported_at: new Date().toISOString(), record: portable })).toString('base64');
+  return Buffer.from(JSON.stringify({ v: 1, exported_at: new Date().toISOString(), record: portable })).toString('base64');
+}
+/** Proof that a VM imported exactly this package (printed by `import`, checked by `handoff`). */
+export const packageFingerprint = (pkg) => createHash('sha256').update(String(pkg).trim()).digest('hex').slice(0, 16);
+/** Delete local tokens after a confirmed handoff (not revoked: that would end the VM's session too). */
+export function forgetLocalTokens(label = 'owner') {
+  const rec = loadRecord(label); if (!rec) return;
   writeSecret(recordPath(label), { ...rec, access_token: null, refresh_token: null, handed_off_at: new Date().toISOString(), saved_at: new Date().toISOString() });
-  return pkg;
 }
 
 /** Import a handoff package: keep this machine's host ID, verify the ID token signature/aud, refresh immediately (the session now belongs here). */
@@ -330,7 +335,7 @@ export async function importSession(pkgText, label = 'owner') {
   const host = hostId(); // the VM's own ID; a copied laptop ID is never written
   writeSecret(recordPath(label), { ...rec, ext_agent_host_id: host, imported_at: new Date().toISOString(), saved_at: new Date().toISOString(), expires_in: 0 });
   await refresh(label, { force: true }); // rotation: any leftover laptop copy becomes invalid
-  return { email: rec.email, client_id: rec.client_id, host };
+  return { email: rec.email, client_id: rec.client_id, host, fingerprint: packageFingerprint(pkgText) };
 }
 
 /** Unattended maintenance: refresh tokens live 30 days; refresh if older than 3 days or close to expiry. */

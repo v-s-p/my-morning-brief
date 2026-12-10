@@ -108,8 +108,8 @@ test('VM handoff: laptop login → handoff → VM import; VM host ID kept, lapto
   await siwc.login({ open: follow, ports: [0], log: () => {} });
   const dellHost = siwc.status().host, dellRefresh = siwc.loadRecord().refresh_token;
   assert.notEqual(dellHost, vmHost);
-  const pkg = siwc.exportSession();
-  assert.equal(siwc.loadRecord().refresh_token, null, 'laptop tokens deleted');
+  const pkg = siwc.packageSession();
+  assert.equal(siwc.loadRecord().refresh_token, dellRefresh, 'packaging alone never deletes laptop tokens');
   assert.ok(!pkg.includes(dellRefresh), 'package is not plain text');
   process.env.MMB_HOME = vm;
   const r = await siwc.importSession(pkg);
@@ -130,8 +130,33 @@ test('malformed package is rejected', async () => {
   await assert.rejects(siwc.importSession('garbage'), /Could not read|Incomplete/);
 });
 
-test('handoff never prints the package to a terminal', async () => {
-  const { spawnSync } = await import('node:child_process');
-  const r = spawnSync(process.execPath, ['-e', "process.stdout.isTTY=true;process.argv[2]='handoff';import('./src/cli.mjs')", 'x', 'handoff'], { encoding: 'utf8', env: { ...process.env } });
-  assert.match(r.stderr, /must be piped/); assert.equal(r.stdout.trim(), '');
+// Regression (OWNER 10 Ara): SSH refused (publickey) but the old handoff had already deleted the laptop tokens.
+test('handoff: failed transfer keeps local tokens; only a confirmed import deletes them', async () => {
+  const siwc = await import('../src/auth/siwc.mjs');
+  const { handoff } = await import('../src/auth/handoff.mjs');
+  const dell = mkdtempSync(join(tmpdir(), 'laptop2-')); process.env.MMB_HOME = dell;
+  await siwc.login({ open: follow, ports: [0], log: () => {} });
+  const rt = siwc.loadRecord().refresh_token;
+  const fake = (script) => ({ ssh: process.execPath, sshArgs: ['-e', script, '--'] }); // fake "ssh": node -e <script> -- <to> <cmd>
+  const quiet = { to: 'ubuntu@vm', as: 'brief', log: () => {} };
+  // 1) SSH refuses before reading stdin
+  await assert.rejects(handoff({ ...quiet, ...fake("process.stderr.write('ubuntu@vm: Permission denied (publickey).\\n');process.exit(255)") }), /Permission denied.*kept/s);
+  assert.equal(siwc.loadRecord().refresh_token, rt, 'kept after SSH failure');
+  // 2) remote import fails
+  await assert.rejects(handoff({ ...quiet, ...fake("process.stdin.resume();process.stdin.on('end',()=>{process.stderr.write('ERROR: Incomplete handoff package\\n');process.exit(1)})") }), /kept/);
+  assert.equal(siwc.loadRecord().refresh_token, rt, 'kept after import error');
+  // 3) exit 0 but no confirmation of THIS package
+  await assert.rejects(handoff({ ...quiet, ...fake("process.stdin.resume();process.stdin.on('end',()=>{console.log('MMB_IMPORT_OK 0000000000000000')})") }), /kept/);
+  assert.equal(siwc.loadRecord().refresh_token, rt, 'kept without matching confirmation');
+  // 4) real confirmation: fingerprint of the received package
+  const ok = "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{console.log('MMB_IMPORT_OK '+require('crypto').createHash('sha256').update(s.trim()).digest('hex').slice(0,16))})";
+  assert.deepEqual(await handoff({ ...quiet, ...fake(ok) }), { ok: true });
+  assert.equal(siwc.loadRecord().refresh_token, null, 'deleted only after confirmed import');
+  assert.equal(siwc.loadRecord().client_id, 'oaiapp_test');
+});
+
+test('handoff remote command: sudo to the dedicated user when --as is given', async () => {
+  const { remoteCommand } = await import('../src/auth/handoff.mjs');
+  assert.equal(remoteCommand({ as: 'brief' }), "sudo -u brief -H bash -lc 'cd ~/my-morning-brief && node src/cli.mjs import'");
+  assert.equal(remoteCommand({}), "bash -lc 'cd ~/my-morning-brief && node src/cli.mjs import'");
 });

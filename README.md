@@ -61,7 +61,7 @@ cd ~/my-morning-brief && node src/cli.mjs init && node src/cli.mjs host     # cr
 
 # on your laptop
 node src/cli.mjs login
-node src/cli.mjs handoff | ssh you@your-vm "cd ~/my-morning-brief && node src/cli.mjs import"
+node src/cli.mjs handoff --to you@your-vm            # add --key path/to/key if ssh needs one
 
 # on the VM
 node src/cli.mjs brief
@@ -81,10 +81,10 @@ It creates the user (private home), installs Node.js 22 for it if needed (offici
 Then hand the session to that user from your laptop:
 
 ```bash
-node src/cli.mjs handoff | ssh you@your-vm "sudo -u brief -H bash -lc 'cd ~/my-morning-brief && node src/cli.mjs import'"
+node src/cli.mjs handoff --to you@your-vm --as brief  # add --key path/to/key if ssh needs one
 ```
 
-`handoff` refuses to print to a terminal; it only writes into a pipe. It deletes the laptop's tokens without revoking them (revoking would end the VM's session too). `import` keeps the VM's own host ID, verifies the ID token signature and audience, and refreshes immediately, so any leftover laptop copy stops working. After that the laptop can stay switched off.
+`handoff` runs `ssh` itself, sends the session to the VM's `import`, and deletes the laptop's tokens **only after the VM confirms it imported that exact package** (a fingerprint check). If SSH is refused or the import fails, nothing is deleted; fix the cause and run it again. Tokens are deleted, not revoked (revoking would end the VM's session too). `import` keeps the VM's own host ID, verifies the ID token signature and audience, and refreshes immediately, so any leftover laptop copy stops working. After that the laptop can stay switched off.
 
 Known limitation from OpenAI: host-specific usage attribution and revocation of ChatGPT plan access for transferred sessions are not yet available. To end a session, run `logout` on the VM or disconnect the app in ChatGPT settings.
 

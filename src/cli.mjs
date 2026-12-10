@@ -12,7 +12,8 @@
 //   mcp                  read-only editorial tools over MCP (stdio) for any MCP client
 // Self-hosted VM:
 //   [VM]     host                    show the VM's persistent host ID
-//   [laptop] handoff | ssh <vm> "cd my-morning-brief && node src/cli.mjs import"
+//   [laptop] handoff --to user@vm [--as brief] [--key path] [--dir ~/my-morning-brief]
+//            sends the session over ssh; local tokens are deleted only after the VM confirms the import
 //   [VM]     keepalive               refresh when needed (for a timer)
 import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -64,11 +65,11 @@ try {
   else if (cmd === 'talk') { const { talk } = await import('./companion/talk.mjs'); await talk(loadConfig(), { say: args.includes('--say'), pickModel }); }
   else if (cmd === 'host') console.log(siwc.hostId());
   else if (cmd === 'handoff') {
-    if (process.stdout.isTTY) throw new Error('handoff must be piped straight into ssh … import (it never prints the package to a terminal)');
-    process.stdout.write(siwc.exportSession() + '\n');
-    console.error('Session sent; tokens on this computer were deleted.');
+    const opt = (k) => { const i = args.indexOf(k); return i > 0 ? args[i + 1] : undefined; };
+    const { handoff } = await import('./auth/handoff.mjs');
+    await handoff({ to: opt('--to'), as: opt('--as'), dir: opt('--dir'), key: opt('--key') });
   }
-  else if (cmd === 'import') { let s = ''; for await (const c of process.stdin) s += c; const r = await siwc.importSession(s); console.log(`Imported and refreshed: ${r.email ?? '(no email)'} · host ${r.host}`); }
+  else if (cmd === 'import') { let s = ''; for await (const c of process.stdin) s += c; const r = await siwc.importSession(s); console.log(`Imported and refreshed: ${r.email ?? '(no email)'} · host ${r.host}`); console.log(`MMB_IMPORT_OK ${r.fingerprint}`); }
   else if (cmd === 'keepalive') console.log(JSON.stringify(await siwc.keepalive()));
   else console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).map((l) => l.slice(3)).join('\n'));
 } catch (e) {
