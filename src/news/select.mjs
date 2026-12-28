@@ -3,7 +3,11 @@
 const words = (s) => String(s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').match(/[\p{L}\p{N}]+/gu) || [];
 const canon = (url) => { try { const u = new URL(url); for (const k of [...u.searchParams.keys()]) if (/^(utm_|at_|cmp|ref$|fbclid|gclid)/i.test(k)) u.searchParams.delete(k); u.hash = ''; return u.toString(); } catch { return url; } };
 const similar = (a, b) => { const A = new Set(a.filter((w) => w.length > 3)), B = new Set(b.filter((w) => w.length > 3)); if (A.size < 3 || B.size < 3) return false; let n = 0; for (const w of A) if (B.has(w)) n++; return n / Math.min(A.size, B.size) >= 0.6; };
-const hits = (text, terms) => terms.reduce((n, t) => n + (words(text).join(' ').includes(words(t).join(' ')) ? 1 : 0), 0);
+// Whole-word, phrase-aware match: the term "ai" must not hit "said" or "waiting".
+const hits = (text, terms) => {
+  const hay = ` ${words(text).join(' ')} `;
+  return terms.reduce((n, t) => { const w = words(t).join(' '); return n + (w && hay.includes(` ${w} `) ? 1 : 0); }, 0);
+};
 
 /** Merge the same story reported by several sources into one cluster. */
 export function dedupe(items) {
