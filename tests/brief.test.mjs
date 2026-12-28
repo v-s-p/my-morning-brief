@@ -49,6 +49,15 @@ test('dedupe merges the same story across sources; ranking filters old and exclu
   assert.ok(c[0].sources.every((s) => !s.url.includes('utm_')), 'tracking parameters removed');
 });
 
+test('topic and exclude matching is whole-word, not substring', () => {
+  const now = Date.parse('2026-12-28T06:00:00Z');
+  const it = (title, summary) => ({ title, summary, link: `https://ex.org/${encodeURIComponent(title)}`, published: '2026-12-28T04:00:00Z', source: 'S', feed: 'f' });
+  const items = [it('Markets end lower', 'Investors said they were waiting for data.'), it('Trade deal signed', 'Ministers met in Bursa.')];
+  const c = rank(items, { topics: ['ai'], exclude: ['ad'], hours: 30 }, now);
+  assert.equal(c.length, 2, 'the exclude term "ad" must not drop "Trade"');
+  assert.ok(c.every((x) => x.score < 1), `scores should carry no topic points, got ${c.map((x) => x.score)}`);
+});
+
 const cands = [{ id: 1, title: 'Probe lands on Europa after 6 year trip', summary: 'The probe travelled 6 years and 628 million km.', sources: [{ name: 'World', url: 'https://ex.org/a' }] },
   { id: 2, title: 'Storm hits coast, 12 ports closed', summary: 'Twelve ports closed on Tuesday.', sources: [{ name: 'World', url: 'https://ex.org/b' }] }];
 const cfg = { stories: { min: 2, max: 15 }, narrator: { name: 'Ada' } };
